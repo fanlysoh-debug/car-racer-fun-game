@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Classroom Car Racer</title>
+
+<style>
+body {
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: skyblue;
+    font-family: Arial;
+}
+
+#game {
+    width: 400px;
+    height: 600px;
+    background: green;
+    position: relative;
+    overflow: hidden;
+    border: 5px solid black;
+}
+
+#road {
+    width: 200px;
+    height: 100%;
+    background: #444;
+    position: absolute;
+    left: 100px;
+}
+
+#player {
+    width: 50px;
+    height: 80px;
+    background: red;
+    position: absolute;
+    bottom: 20px;
+    left: 175px;
+}
+
+.object {
+    position: absolute;
+    font-size: 40px;
+}
+
+#ui {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    text-align: center;
+    color: black;
+    background: white;
+}
+
+#startScreen {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: black;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+    <div id="road"></div>
+    <div id="player"></div>
+
+    <div id="ui">
+        <div id="prompt">Press Start</div>
+        <div id="score">Score: 0</div>
+    </div>
+
+    <div id="startScreen">
+        <h1>Car Racer</h1>
+        <button onclick="startGame()">START</button>
+    </div>
+</div>
+
+<script>
+let score = 0;
+let gameRunning = false;
+let playerX = 175;
+let speed = 3;
+let target = "";
+
+const objects = [
+    {name:"Book", emoji:"📚"},
+    {name:"Pencil", emoji:"✏️"},
+    {name:"Chair", emoji:"🪑"},
+    {name:"Bag", emoji:"🎒"}
+];
+
+const player = document.getElementById("player");
+
+function startGame(){
+    score = 0;
+    speed = 3;
+    gameRunning = true;
+
+    document.getElementById("score").innerText = "Score: 0";
+    document.getElementById("startScreen").style.display = "none";
+
+    newTarget();
+    spawnObject();
+    setInterval(spawnObject, 2000);
+}
+
+function newTarget(){
+    let obj = objects[Math.floor(Math.random()*objects.length)];
+    target = obj.name;
+    document.getElementById("prompt").innerText = "Find: " + target;
+}
+
+function spawnObject(){
+    if(!gameRunning) return;
+
+    let obj = objects[Math.floor(Math.random()*objects.length)];
+    let el = document.createElement("div");
+    el.className = "object";
+    el.innerText = obj.emoji;
+    el.dataset.name = obj.name;
+
+    let lanes = [115,175,235];
+    let x = lanes[Math.floor(Math.random()*lanes.length)];
+
+    el.style.left = x + "px";
+    el.style.top = "-50px";
+
+    document.getElementById("game").appendChild(el);
+
+    let y = -50;
+
+    let fall = setInterval(()=>{
+        if(!gameRunning){
+            clearInterval(fall);
+            el.remove();
+            return;
+        }
+
+        y += speed;
+        el.style.top = y + "px";
+
+        // collision
+        let p = player.getBoundingClientRect();
+        let o = el.getBoundingClientRect();
+
+        if(p.left < o.right && p.right > o.left && p.top < o.bottom && p.bottom > o.top){
+            if(el.dataset.name === target){
+                score++;
+                newTarget();
+            } else {
+                score = Math.max(0, score-1);
+            }
+
+            document.getElementById("score").innerText = "Score: " + score;
+
+            el.remove();
+            clearInterval(fall);
+        }
+
+        if(y > 600){
+            el.remove();
+            clearInterval(fall);
+        }
+
+    }, 20);
+}
+
+// controls
+window.addEventListener("keydown", e=>{
+    if(e.key === "ArrowLeft") playerX -= 60;
+    if(e.key === "ArrowRight") playerX += 60;
+
+    playerX = Math.max(115, Math.min(235, playerX));
+    player.style.left = playerX + "px";
+});
+</script>
+
+</body>
+</html>
